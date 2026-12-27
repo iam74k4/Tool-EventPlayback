@@ -364,25 +364,25 @@ pyinstaller --onefile --windowed --paths src --name EventPlayback main.py
 
 ### Automatic Build (GitHub Actions)
 
-Every push and pull request runs lint and tests. Releasing builds the exe and
-publishes it to GitHub Releases, and can be started from either end.
-
-**From a tag**, the usual way:
+Every pull request runs lint and tests and builds the exe. A version tag on
+`main` builds the exe and publishes it to GitHub Releases:
 
 ```bash
-git tag -a v1.2.0 -m "EventPlayback v1.2.0"
-git push origin v1.2.0
+scripts/version.sh check   # shows what would be tagged, changes nothing
+scripts/version.sh tag     # tags the tip of main and pushes the tag
 ```
 
-**From the Actions tab**, for anywhere that cannot push a tag: run the *Build
-and Release* workflow, choose the branch, and enter the version (`1.2.0`, no
-leading `v`). The workflow creates the tag itself once the build succeeds, then
-publishes the release. Leave the version empty for a plain build with no
-release.
+- The version is `X.Y.Z` and changes only for a release. It lives in
+  `pyproject.toml` and `src/eventplayback/__init__.py`, which must agree.
+- The tag is `v` plus that version, in sequence, pushed once and never moved.
+  The workflow stops if it is not on `main`, skips a number, or does not match.
+- After a release, move the version to the next one.
 
-Either way the version must match `pyproject.toml` on the ref being released;
-the workflow stops if it does not, which is what catches a release started from
-a branch that never got the version bump.
+For an exe without a release, run the *Build and Release* workflow from the
+Actions tab and take the artifact.
+
+`scripts/version.sh` is the same file in every repository; what differs is in
+`scripts/version.conf`.
 
 ## License
 

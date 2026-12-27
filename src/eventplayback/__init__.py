@@ -17,9 +17,9 @@ import os
 
 __all__ = ["__version__"]
 
-# Kept in sync with ``version`` in pyproject.toml. Used when the package is run
+# Kept in sync with ``version`` in pyproject.toml (scripts/version.sh checks). Used when the package is run
 # straight from a source checkout, where no distribution metadata exists.
-_FALLBACK_VERSION = "1.1.0"
+_FALLBACK_VERSION = "1.2.0"
 
 
 def _resolve_version() -> str:
