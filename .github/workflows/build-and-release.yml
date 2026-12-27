@@ -1,19 +1,29 @@
 name: Build and Release
 
-# Pull requests are tested. A release is a version tag on main, pushed with
-# scripts/version.sh tag. Running this by hand builds the exe as an artifact,
-# without releasing it.
+# Pull requests are tested. auto-release.yml tags the merge from develop to main
+# and starts this with the tag, which publishes the exe. Without a tag, a manual
+# run builds the exe as an artifact and releases nothing.
 on:
-  push:
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to publish (vX.Y.Z). Empty builds without releasing.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Lint and test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -21,10 +31,12 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.tag }}
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ matrix.python-version }}
         cache: pip
@@ -46,23 +58,27 @@ jobs:
     name: Build Windows executable
     needs: test
     runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag }}
     permissions:
       contents: write  # Required for uploading to Releases
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ inputs.tag }}
         # version.sh needs every tag and the history of main.
         fetch-depth: 0
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.11'
 
     - name: Cache pip dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~\AppData\Local\pip\Cache
         key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
@@ -75,18 +91,18 @@ jobs:
         pip install -r requirements.txt
         pip install pyinstaller
 
-    # The same check scripts/version.sh tag makes: the tag is on main, is the
-    # next number, and matches pyproject.toml and the package.
+    # The tag must be on main, be the next number, and match pyproject.toml and
+    # the package.
     - name: Check the version tag
-      if: github.ref_type == 'tag'
-      run: ./scripts/version.sh verify "$GITHUB_REF_NAME"
+      if: inputs.tag != ''
+      run: ./scripts/version.sh verify "$TAG"
       shell: bash
 
     - name: Decide the version
       id: version
       run: |
-        if [ "$GITHUB_REF_TYPE" = tag ]; then
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        if [ -n "$TAG" ]; then
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
         else
           echo "version=dev" >> "$GITHUB_OUTPUT"
         fi
@@ -116,7 +132,7 @@ jobs:
         }
 
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: EventPlayback-exe
         path: dist/EventPlayback.exe
@@ -124,12 +140,12 @@ jobs:
         if-no-files-found: error
 
     - name: Create Release
-      if: github.ref_type == 'tag'
-      uses: softprops/action-gh-release@v2
+      if: inputs.tag != ''
+      uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
       with:
         files: dist/EventPlayback.exe
         fail_on_unmatched_files: true
-        tag_name: ${{ github.ref_name }}
+        tag_name: ${{ inputs.tag }}
         name: Release ${{ steps.version.outputs.version }}
         # The changes are listed from the commits and pull requests since the
         # last release, which beats the fixed "Automated build release" line
