@@ -55,17 +55,15 @@ pyinstaller --onefile --windowed --paths src --name EventPlayback main.py
 
 ### Automatic Build (GitHub Actions)
 
-Every pull request runs lint and tests and builds the exe. A version tag on
-`main` builds the exe and publishes it to GitHub Releases:
-
-```bash
-scripts/version.sh check   # shows what would be tagged, changes nothing
-scripts/version.sh tag     # tags the tip of main and pushes the tag
-```
+Every pull request runs lint and tests and builds the exe. Merging `develop`
+into `main` with a merge commit tags the version, builds the exe, and publishes
+it to GitHub Releases. The `version` check on that pull request shows the tag.
 
 - The version is `X.Y.Z` and changes only for a release. It lives in
   `pyproject.toml` and `src/eventplayback/__init__.py`, which must agree.
 - The tag is `v` plus that version, in sequence, pushed once and never moved.
+  A fix merged into `main` from another branch is not tagged automatically:
+  run `scripts/version.sh check`, then `scripts/version.sh tag`.
   The workflow stops if it is not on `main`, skips a number, or does not match.
 - After a release, move the version to the next one.
 
