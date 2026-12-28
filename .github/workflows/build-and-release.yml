@@ -130,6 +130,13 @@ jobs:
           Write-Error "Executable file is too small, build may have failed!"
           exit 1
         }
+        # The build succeeds without the keyboard library, and suppress_hotkeys
+        # then does nothing.
+        $modules = pyi-archive_viewer --list --recursive --brief $exe
+        if (-not ($modules | Select-String -SimpleMatch "keyboard._winkeyboard")) {
+          Write-Error "The keyboard library is missing from the executable!"
+          exit 1
+        }
 
     - name: Upload artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
