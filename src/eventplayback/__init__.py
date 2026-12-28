@@ -19,7 +19,7 @@ __all__ = ["__version__"]
 
 # Kept in sync with ``version`` in pyproject.toml (scripts/version.sh checks). Used when the package is run
 # straight from a source checkout, where no distribution metadata exists.
-_FALLBACK_VERSION = "1.2.0"
+_FALLBACK_VERSION = "1.2.1"
 
 
 def _resolve_version() -> str:

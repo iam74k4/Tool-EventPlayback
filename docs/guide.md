@@ -94,15 +94,13 @@ recording.
 ### Suppression
 
 By default a hotkey is observed but still reaches the focused application, so
-F9 also arrives wherever you were working. Setting `suppress_hotkeys` to `true`
-swallows the key instead:
+F9 also arrives wherever you were working. *Withhold hotkeys from other
+applications* on the Hotkeys tab (`suppress_hotkeys` in the settings file)
+swallows the key instead. The modifiers of a combination still arrive.
 
-```bash
-pip install "eventplayback[suppress]"   # installs the optional keyboard library
-```
-
-This requires Windows. On macOS and Linux the setting is ignored and the
-application says so on startup, because the library it relies on needs root
+This requires Windows and the `keyboard` library, which is in
+`EventPlayback.exe` and in `requirements.txt`. On macOS and Linux the setting is
+ignored and the application says so on startup, because the library needs root
 privileges there.
 
 ## Settings
